@@ -92,3 +92,11 @@
 - **Decision & justification:** Вынесен в отдельный хук `useWeatherSearch` — это разгружает `App.tsx` (оставляя ему только компоновку и работу со списком сохранённых локаций) и позволяет тестировать гонку запросов и очистку `useEffect` изолированно через `renderHook`.
 - **Concepts explained:** Cleanup в `useEffect` через `AbortController.abort()`, защита от устаревших ответов через счётчик `useRef`, предотвращение каскадных рендеров (`set-state-in-effect`) переносом начального `setState` в обработчик события `search`.
 - **TODO / Next step:** Реализовать оставшиеся UI-компоненты (`WeatherCard.tsx`, `SavedLocations.tsx`, `ErrorBoundary.tsx`) и собрать финальное приложение в `App.tsx`.
+
+## 2026-12-10 — Компоненты `WeatherCard`, `SearchResultCard`, утилита `describeWmoCode` и тесты
+
+- **Did:** Самостоятельно реализовала `src/components/WeatherCard.tsx` (карточка сохранённой локации с состояниями loading/error/success, кнопками Refresh и Remove), `src/components/SearchResultCard.tsx` (карточка результата поиска с кнопкой Save) и утилиту `src/utils/weatherCode.ts` ( human-readable описание WMO-кодов погоды). Покрыла оба компонента юнит-тестами (`WeatherCard.test.tsx` — 4 теста, `SearchResultCard.test.tsx` — 4 теста).
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** Разделение UI на презентационные компоненты (`WeatherCardBody` внутри `WeatherCard`) для соблюдения лимита max-lines-per-function, использование семантического тега `<output>` вместо `role="status"` для accessibility (jsx-a11y), флаг `u` в регулярных выражениях (require-unicode-regexp).
+- **TODO / Next step:** Реализовать `SavedLocations.tsx` (список сохранённых локаций), `ErrorBoundary.tsx` и собрать финальное приложение в `App.tsx`.
