@@ -84,3 +84,11 @@
 - **Decision & justification:** Выбраны управляемые компоненты через `useState` (согласно Функции 2 ТЗ) — это позволяет легко валидировать пустой ввод, блокировать кнопку отправки и очищать поле после сабмита.
 - **Concepts explained:** Controlled inputs/selects в React, предотвращение стандартной отправки формы через `event.preventDefault()`, доступные селекторы RTL (`getByLabelText`, `getByRole`) и симуляция действий пользователя через `userEvent`.
 - **TODO / Next step:** Реализовать `WeatherCard.tsx` (карточку результата с состояниями загрузки, ошибки и кнопкой сохранения), затем `SavedLocations.tsx`, `ErrorBoundary.tsx` и сборку в `App.tsx`.
+
+## 2026-12-10 — Кастомный хук `useWeatherSearch` и тесты (`src/hooks/useWeatherSearch.ts`)
+
+- **Did:** Самостоятельно реализовала кастомный хук `useWeatherSearch` с `useEffect` и `AbortController` и покрыла его юнит-тестами в `src/hooks/useWeatherSearch.test.ts` (успешный поиск, ошибка API, отмена устаревшего запроса). Все проверки (`vitest`, `oxlint`, `oxfmt`) пройдены.
+- **Options considered:** Хранить логику поиска и отмены запросов напрямую в `App.tsx` vs вынести в переиспользуемый/изолированный кастомный хук `useWeatherSearch`.
+- **Decision & justification:** Вынесен в отдельный хук `useWeatherSearch` — это разгружает `App.tsx` (оставляя ему только компоновку и работу со списком сохранённых локаций) и позволяет тестировать гонку запросов и очистку `useEffect` изолированно через `renderHook`.
+- **Concepts explained:** Cleanup в `useEffect` через `AbortController.abort()`, защита от устаревших ответов через счётчик `useRef`, предотвращение каскадных рендеров (`set-state-in-effect`) переносом начального `setState` в обработчик события `search`.
+- **TODO / Next step:** Реализовать оставшиеся UI-компоненты (`WeatherCard.tsx`, `SavedLocations.tsx`, `ErrorBoundary.tsx`) и собрать финальное приложение в `App.tsx`.
