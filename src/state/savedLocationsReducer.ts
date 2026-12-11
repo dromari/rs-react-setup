@@ -1,4 +1,4 @@
-import { type SavedLocation } from './types';
+import { type SavedLocation } from '../types';
 
 type SavedWeather = NonNullable<SavedLocation['weather']>;
 

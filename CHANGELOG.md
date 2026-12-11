@@ -100,3 +100,51 @@
 - **Decision & justification:** —
 - **Concepts explained:** Разделение UI на презентационные компоненты (`WeatherCardBody` внутри `WeatherCard`) для соблюдения лимита max-lines-per-function, использование семантического тега `<output>` вместо `role="status"` для accessibility (jsx-a11y), флаг `u` в регулярных выражениях (require-unicode-regexp).
 - **TODO / Next step:** Реализовать `SavedLocations.tsx` (список сохранённых локаций), `ErrorBoundary.tsx` и собрать финальное приложение в `App.tsx`.
+
+## 2026-12-11 — Где живёт логика refetch сохранённых локаций
+
+- **Did:** Выбрано место для `useEffect`, который двигает `idle → loading → success/error` у сохранённых локаций; следующий шаг — хук `useSavedLocations` и сборка `App.tsx`.
+- **Options considered:** Эффект в `App.tsx` vs отдельный кастомный хук (`useSavedLocations` с `useReducer` + `useLocalStorage` + `useEffect`/`AbortController`) vs эффект внутри `SavedLocations`/`WeatherCard`. Критерии: где живёт cleanup и защита от дублей, тестируемость (по аналогии с `useWeatherSearch`), сколько остаётся в `App.tsx`, поведение при `remove` во время загрузки и повторном `Refresh`.
+- **Decision & justification:** Кастомный хук `useSavedLocations` — инкапсулирует `useReducer`, `useLocalStorage` и `useEffect` с `AbortController`, оставляет `App.tsx` чистым и позволяет тестировать логику обновления изолированно через `renderHook`, как и `useWeatherSearch`.
+- **Concepts explained:** Фазы жизненного цикла ошибки в Error Boundary: `getDerivedStateFromError` на рендере для fallback, `componentDidCatch` на коммите для логирования, сброс через `onReset`/`setState` без перезагрузки страницы.
+- **TODO / Next step:** Решить, как `useReducer` и `useLocalStorage` сосуществуют без двух источников истины, что именно персистить (в частности, `status`), затем реализовать хук `useSavedLocations` и собрать `App.tsx`.
+
+## 2026-12-11 — Персист сохранённых локаций: владелец состояния и нормализация
+
+- **Did:** Договорились, как `useSavedLocations` сочетает `useReducer` и `useLocalStorage`, и какие поля переживают перезагрузку.
+- **Options considered:** Редьюсер как владелец состояния vs `useLocalStorage` как источник истины; персистить `status`/`error` как есть vs нормализовать при гидратации; поддержка `SYNC`-экшена для межвкладочной синхронизации vs отказ от неё.
+- **Decision & justification:** В рантайме коллекцией владеет `useReducer`, `useLocalStorage` используется как хранилище: из него берётся стартовое значение при монтировании, а обновлённый массив записывается обратно через `useEffect`. Персистим данные локации и кэш `weather`, но зависшие `status: 'loading'` и старые `error` при восстановлении нормализуем в `idle` (или `success`, если есть `weather`), чтобы после перезагрузки не висел вечный спиннер. `SYNC`-экшен осознанно не вводим — для ТЗ достаточно персиста между перезагрузками.
+- **Concepts explained:** Два источника истины при сочетании редьюсера и хранилища; гидратация состояния и нормализация переходных статусов; компромисс между межвкладочной синхронизацией и сложностью редьюсера.
+- **TODO / Next step:** Спроектировать сигнатуру `useSavedLocations` и решить, как избежать повторных запросов, когда эффект видит `loading` у уже загружаемых элементов; затем реализовать хук и собрать `App.tsx`.
+
+## 2026-12-11 — Гидратация, защита от дублей и API хука `useSavedLocations`
+
+- **Did:** Утвердили дизайн `useSavedLocations`: где нормализуются статусы, как предотвращаются повторные запросы и какая у хука сигнатура.
+- **Options considered:** Нормализация на чтении (чистая `hydrateLocations` третьим аргументом `useReducer`) vs на каждой записи в `localStorage`. Защита от дублей: `useRef<Map<string, AbortController>>` vs сравнение предыдущего набора `loading`-id vs дополнительное поле в состоянии vs эффект на каждый элемент. API: `useSavedLocations(storageKey?)` → `{ locations, addLocation, removeLocation, refreshLocation }`.
+- **Decision & justification:** `hydrateLocations` на чтении — выполняется один раз при инициализации, не гоняет лишний `.map()` при каждой записи и тестируется как чистая функция. `useRef<Map<string, AbortController>>` — если элемент в `loading` и id уже в Map, запрос не дублируется; при удалении или выходе из `loading` контроллер отменяется и удаляется; на размонтировании отменяются все оставшиеся.
+- **Concepts explained:** Третий аргумент `useReducer` как ленивый инициализатор; `AbortController` как способ отмены устаревших запросов; хранение in-flight запросов в `ref`, чтобы не вызывать ререндеры.
+- **TODO / Next step:** Уточнить поведение cleanup эффекта при изменениях `locations` и StrictMode, семантику `id` при добавлении локации и стартовый статус новой записи; затем реализовать хук с тестами.
+
+## 2026-12-11 — Эффекты `useSavedLocations`, id и стартовый статус локации
+
+- **Did:** Закрыты последние детали дизайна хука: разделение эффектов, очистка Map контроллеров и семантика `id`.
+- **Options considered:** Один эффект с abort-all в cleanup vs два эффекта (`[locations]` для запуска/отмены ненужных, `[]` для abort-all при размонтировании). `id` случайный (`crypto.randomUUID()`) vs детерминированный из координат и единиц. Новая запись в статусе `success` с готовой погодой vs `idle` с повторным запросом.
+- **Decision & justification:** Два эффекта: первый на `[locations]` запускает запросы для новых `loading` и отменяет только контроллеры, чьих id больше нет в `loading`; второй с `[]` отменяет всё при размонтировании. Id детерминированный — `${latitude.toFixed(4)}_${longitude.toFixed(4)}_${units}`, поэтому защита от дубликатов в редьюсере работает, а `metric`/`imperial` для одной локации — две разные записи. Новая локация сразу кладётся со статусом `success` и уже полученной погодой, без лишнего запроса. Id удаляется из Map сразу при `abort()` и в `.finally()` с проверкой `controllers.get(id) === controller`, чтобы StrictMode и гонки не оставляли локацию в вечном `loading`.
+- **Concepts explained:** Порядок `mount → cleanup → mount` в StrictMode и почему `ref` переживает этот цикл; сравнение контроллера по идентичности перед удалением из Map; cleanup эффекта как «отменить то, что больше не нужно», а не «отменить всё».
+- **TODO / Next step:** Реализовать `hydrateLocations` с тестами, затем тело хука `useSavedLocations`.
+
+## 2026-12-11 — Поведение восстановленных локаций без кэша
+
+- **Did:** Решено, что после перезагрузки страницы сохранённые локации не загружаются автоматически; обновление — только по кнопке Refresh.
+- **Options considered:** Сразу переводить восстановленные `idle`-элементы в `loading` и грузить при старте vs оставить `idle` с ручным Refresh. Критерии: количество запросов при старте (в т.ч. при 10+ городах и rate limits Open-Meteo), предсказуемость по Feature 4/6, что видит пользователь в карточке с кэшем и без него.
+- **Decision & justification:** Оставляем `idle` и ручной Refresh — при старте 0 сетевых запросов даже при большом списке городов, а карточки без кэша честно показывают отсутствие данных и обновляются по явному действию пользователя. Карточки с кэшем показывают сохранённую погоду и `fetchedAt`.
+- **Concepts explained:** Гидратация состояния и разница между «показать кэш» и «сходить в сеть»; почему автозапросы на старте дают пачку параллельных запросов.
+- **TODO / Next step:** Дописать тесты на `hydrateLocations` (error → idle, success без weather, idle без изменений, испорченный weather), затем тело `useSavedLocations`.
+
+## 2026-12-11 — Реализация `useSavedLocations` и тесты
+
+- **Did:** Написан хук `src/hooks/useSavedLocations.ts`: `useLocalStorage<unknown>` + `useReducer(..., hydrateLocations)`, персист через эффект, два эффекта для refetch (`[locations]` — запуск и отмена лишних, `[]` — abort all на размонтировании), `Map<string, AbortController>` в `ref`, детерминированный `buildLocationId`, функции `addLocation`/`removeLocation`/`refreshLocation`. Тесты — 6 кейсов в `src/hooks/useSavedLocations.test.ts` (гидратация без запросов, добавление и персист, успешный и ошибочный refetch, два параллельных refetch без дублей, abort при удалении и размонтировании).
+- **Options considered:** `useLocalStorage<unknown>` vs `useLocalStorage<SavedLocation[]>` — что считать доверенной границей; защита от повторного запуска в `refreshLocation` vs свободный повторный dispatch; мок модуля API vs мок глобального `fetch`.
+- **Decision & justification:** `useLocalStorage<unknown>` — данные из браузерного хранилища не гарантируют форму `SavedLocation[]` (ручная правка, старый формат), поэтому вся рантайм-валидация в одной точке — `hydrateLocations`. `refreshLocation` игнорирует клик, если элемент уже `loading` (повторный клик не рождает дубль). В тестах мокается модуль `../api/weather`, потому что хук импортирует функции напрямую.
+- **Concepts explained:** Гонка «ответ уже пришёл, abort вызван до `.then`» и зачем проверка `signal.aborted` в `.then`; сравнение контроллера по идентичности в `.finally`, чтобы отменённый старый запрос не удалил живой; порядок `mount → cleanup → mount` в StrictMode; почему cleanup эффекта `[locations]` пустой.
+- **TODO / Next step:** Собрать `App.tsx` (поиск, сохранение результата, список), обернуть в `ErrorBoundary` в `main.tsx`, проверить `pnpm format`/`pnpm lint`/coverage.

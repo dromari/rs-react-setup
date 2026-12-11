@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { savedLocationsReducer } from './savedLocationsReducer';
-import type { SavedLocation } from './types';
+import type { SavedLocation } from '../types';
 
 const mockLocation: SavedLocation = {
   id: '1',
