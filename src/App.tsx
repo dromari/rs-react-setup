@@ -1,3 +1,4 @@
+import './App.css';
 import { ErrorTrigger } from './components/ErrorTrigger';
 import { SavedLocations } from './components/SavedLocations';
 import { SearchBar } from './components/SearchBar';

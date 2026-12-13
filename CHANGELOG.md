@@ -200,3 +200,19 @@
 - **Decision & justification:** — (новых решений не принималось).
 - **Concepts explained:** — (сверено с Feature 1–8 и Technical Requirements: пункт про деплой ещё открыт).
 - **TODO / Next step:** Закоммитить новые файлы `ErrorTrigger.tsx` / `ErrorTrigger.test.tsx` и правки `App.tsx` / `App.test.tsx` / `CHANGELOG.md`, запушить ветку (Husky: pre-commit — harness/lint/format, pre-push — harness/test), импортировать репозиторий в Vercel (Node 24.x при необходимости), добавить URL в описание PR.
+
+## 2026-12-13 — Стили и фавикон
+
+- **Did:** Добавлены `src/App.css` (CSS-переменные, карточки, grid для сохранённых локаций, стили демо-секции), импорт стилей в `App.tsx`, `public/favicon.ico` и `<link rel="icon">` в `index.html`.
+- **Options considered:** — (оформление вне гейтов задачи; component-библиотеки запрещены, использован обычный CSS).
+- **Decision & justification:** — (новых решений по функциональности нет).
+- **Concepts explained:** — (проверка вёрстки: глобальный каскад, grid `auto-fill/minmax`, хрупкость селекторов по `aria-label` и `:last-of-type`).
+- **TODO / Next step:** Исправить ссылку на фавикон (`/favicon.svg` не существует, файл — `favicon.ico`), прогнать `pnpm format:fix` (`index.html`, `App.css`, `App.tsx`), исправить `[role="alert"] { margin: 5rem }` (ломает карточку при ошибке), затем закоммитить `public/` и `src/App.css` и обновить деплой.
+
+## 2026-12-13 — Фиксы вёрстки и фавикона
+
+- **Did:** Отформатированы `App.tsx`, `App.css`, `index.html` (oxfmt проходит), `[role='alert']` уменьшен с `5rem` до `1rem`, ссылка на иконку исправлена на существующий `public/favicon.ico`. Проверки: 55 тестов, lint, format, build — зелёные.
+- **Options considered:** — (исправление по ревью, без новых решений).
+- **Decision & justification:** — (не требуется).
+- **Concepts explained:** — (почему `type` у `<link rel="icon">` должен соответствовать формату файла).
+- **TODO / Next step:** Заменить `type="image/svg+xml"` на `type="image/x-icon"` (или убрать атрибут), затем закоммитить `public/`, `src/App.css`, `src/App.tsx`, `index.html`, `CHANGELOG.md` и запушить для редеплоя.
