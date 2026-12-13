@@ -148,3 +148,55 @@
 - **Decision & justification:** `useLocalStorage<unknown>` — данные из браузерного хранилища не гарантируют форму `SavedLocation[]` (ручная правка, старый формат), поэтому вся рантайм-валидация в одной точке — `hydrateLocations`. `refreshLocation` игнорирует клик, если элемент уже `loading` (повторный клик не рождает дубль). В тестах мокается модуль `../api/weather`, потому что хук импортирует функции напрямую.
 - **Concepts explained:** Гонка «ответ уже пришёл, abort вызван до `.then`» и зачем проверка `signal.aborted` в `.then`; сравнение контроллера по идентичности в `.finally`, чтобы отменённый старый запрос не удалил живой; порядок `mount → cleanup → mount` в StrictMode; почему cleanup эффекта `[locations]` пустой.
 - **TODO / Next step:** Собрать `App.tsx` (поиск, сохранение результата, список), обернуть в `ErrorBoundary` в `main.tsx`, проверить `pnpm format`/`pnpm lint`/coverage.
+
+## 2026-12-13 — Note
+
+- **Note:** студент попросил коуча самому решить, что делать дальше («сам реши, что ещё»). Решение за студента не принято — продолжили коучинг: показан фактический статус проекта и предложены варианты следующего шага (триггер тестовой ошибки для Error Boundary, затем сборка `App.tsx`, тесты `App`, деплой).
+
+## 2026-12-13 — Демонстрация Error Boundary: демо-секция с триггером
+
+- **Did:** Утверждён план сборки `App.tsx` (хуки `useWeatherSearch` + `useSavedLocations`, `SearchBar` → `SearchResultCard` → `SavedLocations`) и способ демонстрации Error Boundary.
+- **Options considered:** A — всегда видимая кнопка «Test error» в интерфейсе; B — кнопка только в dev-сборке (`import.meta.env.DEV`); C — отдельная демо-секция внизу страницы с поясняющей подписью и кнопкой. Критерии: видимость на задеплоенном production-URL (ссылка в PR обязательна), поведение после «Try again», влияние на основной сценарий, объём нового состояния, где проверяется логирование ошибки. Чтение: `docs/README.md` → Error Boundary, React docs _Catching rendering errors with an Error Boundary_, Feature 7 в `docs/TASK.md`.
+- **Decision & justification:** Вариант C — проверяющий будет смотреть задеплоенную production-сборку (B скрыл бы кнопку на проде), а поясняющая подпись в отдельной секции не смешивает демо с основным интерфейсом.
+- **Concepts explained:** Ошибки в обработчиках событий (`onClick`) Error Boundary не ловит — бросок должен происходить во время рендера дочернего компонента; «Try again» перемонтирует дочернее дерево, поэтому триггер-компонент возвращается в исходное состояние, а сохранённые локации переживают сброс благодаря `useLocalStorage`.
+- **TODO:** Написать `App.tsx`, компонент-триггер демо-ошибки, заменить смоук-тест `App.test.tsx` интеграционным сценарием (boundary в тесте нужно отрендерить вручную, как в `main.tsx`); решить способ проверки `isCurrentSaved` (переиспользовать `buildLocationId` или сравнивать поля); затем coverage, деплой и PR.
+
+## 2026-12-13 — Проверка `isCurrentSaved` через `buildLocationId`
+
+- **Did:** Выбран способ вычисления флага «текущий результат поиска уже сохранён» для кнопки Save.
+- **Options considered:** переиспользовать `buildLocationId(latitude, longitude, units)` и сравнивать с `id` элементов `locations` vs сравнивать `latitude`/`longitude`/`units` полями напрямую. Критерий: где живёт правило идентичности локации и не разъедется ли оно с проверкой дубликатов в редьюсере.
+- **Decision & justification:** Переиспользован `buildLocationId` — правило уникальности локации живёт в одном месте (единый источник истины), и логика кнопки «Save» гарантированно совпадает с проверкой дубликатов в редьюсере.
+- **Concepts explained:** Вычисление производного значения в рендере вместо отдельного состояния (никакого `useState`/`useEffect` для синхронизации — оно всегда выводится из `data` и `locations`).
+- **TODO / Next step:** Реализовать `App.tsx`, компонент-триггер демо-ошибки и `App.test.tsx`.
+
+## 2026-12-13 — Реализация `App.tsx`, `ErrorTrigger` и интеграционных тестов
+
+- **Did:** Собрано приложение: `App.tsx` вызывает `useWeatherSearch` и `useSavedLocations`, передаёт данные в `SearchBar`, `SearchResultCard` и `SavedLocations`, вычисляет `isSaved` через `buildLocationId`. Добавлены `src/components/ErrorTrigger.tsx` (демо-секция с кнопкой, бросок при рендере) и `ErrorTrigger.test.tsx`. `App.test.tsx` заменён на интеграционные сценарии: поиск → сохранение → удаление, ошибка API, срабатывание boundary и восстановление через «Try again». Проверки: 54 теста, `pnpm lint`, `pnpm format`, `pnpm build` — зелёные; coverage 96.5% statements / 92.2% branches / 100% functions / 97.2% lines.
+- **Options considered:** Реализация следует уже зафиксированным решениям (вариант C для демо-секции, `buildLocationId` для идентичности); в тесте boundary рендерится вручную вокруг `App`, как в `main.tsx`.
+- **Decision & justification:** Новых решений не принималось; проверка `isSaved` — через `buildLocationId` (решение от 2026-12-13).
+- **Concepts explained:** Производное значение `isSaved` вычисляется в рендере без отдельного состояния; интеграционный тест рендерит `ErrorBoundary` вокруг `App`, потому что boundary подключён в точке входа, а не внутри `App`.
+- **TODO / Next step:** Решить, нужен ли App-интеграционный тест на Refresh; уточнить название/проверку теста про дубликат; опционально проверить сохранение локаций после «Try again»; затем деплой (выбор площадки) и PR.
+
+## 2026-12-13 — Тест-стратегия: сквозной App-тест Refresh
+
+- **Did:** Добавлен интеграционный тест `refreshes saved card weather with updated temperature` в `src/App.test.tsx`; тест про дубликат переименован в «disables Save button».
+- **Options considered:** оставить Refresh покрытым юнит-тестами `WeatherCard` + `useSavedLocations` vs добавить сквозной App-тест. Критерий: проверена ли связка `App → WeatherCard → refreshLocation` и доходит ли обновлённая температура до экрана.
+- **Decision & justification:** Сквозной тест — юнит-тесты проверяют части по отдельности, но только интеграционный подтверждает, что проп `onRefresh` реально связан с `refreshLocation` и обновлённые данные доходят до UI.
+- **Concepts explained:** — (по ходу проверки: тест мокает два последовательных ответа API — для поиска и для refetch).
+- **TODO / Next step:** Исправить `ErrorTrigger.test.tsx` (в файл попал код компонента вместо теста), прогнать `pnpm format:fix` и убрать предупреждение `max-lines-per-function` в `App.test.tsx`.
+
+## 2026-12-13 — Площадка деплоя: Vercel
+
+- **Did:** Выбрана платформа для деплоя приложения.
+- **Options considered:** GitHub Pages vs Netlify vs Vercel. Критерии: настройка `base` для project-site, объём CI-конфигурации, preview-деплои, стабильность URL. Чтение: Vite docs → _Deploying a Static Site_, Technical Requirements #5 в `docs/TASK.md`.
+- **Decision & justification:** Vercel — zero-config деплой из GitHub без правки `base` в `vite.config.ts` и без собственного CI-воркфлоу, preview-деплои на каждый PR для ревью и стабильный HTTPS-домен из корня `/`.
+- **Concepts explained:** — (отмечено: для Vite Vercel определяет build `pnpm build` и output `dist` автоматически; `pnpm-lock.yaml` в репозитории есть, так что сборка воспроизводима).
+- **TODO / Next step:** Закоммитить и запушить ветку, импортировать репозиторий в Vercel, получить production-URL и добавить его в описание PR.
+
+## 2026-12-13 — Преддеплойная проверка
+
+- **Did:** Полная проверка перед деплоем: `pnpm test` (55 тестов, 14 файлов), `pnpm coverage`, `pnpm lint`, `pnpm format`, `pnpm build`, `pnpm verify:harness` — всё зелёное. Coverage: 96.52% statements / 92.2% branches / 100% functions / 97.18% lines. Аудит кода: нет `any`/`ts-ignore`/disable-комментариев, единственный класс — `ErrorBoundary`, прямого DOM-доступа в компонентах нет, сетевые вызовы в тестах замоканы.
+- **Options considered:** — (проверка, а не решение).
+- **Decision & justification:** — (новых решений не принималось).
+- **Concepts explained:** — (сверено с Feature 1–8 и Technical Requirements: пункт про деплой ещё открыт).
+- **TODO / Next step:** Закоммитить новые файлы `ErrorTrigger.tsx` / `ErrorTrigger.test.tsx` и правки `App.tsx` / `App.test.tsx` / `CHANGELOG.md`, запушить ветку (Husky: pre-commit — harness/lint/format, pre-push — harness/test), импортировать репозиторий в Vercel (Node 24.x при необходимости), добавить URL в описание PR.
