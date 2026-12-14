@@ -216,3 +216,11 @@
 - **Decision & justification:** — (не требуется).
 - **Concepts explained:** — (почему `type` у `<link rel="icon">` должен соответствовать формату файла).
 - **TODO / Next step:** Заменить `type="image/svg+xml"` на `type="image/x-icon"` (или убрать атрибут), затем закоммитить `public/`, `src/App.css`, `src/App.tsx`, `index.html`, `CHANGELOG.md` и запушить для редеплоя.
+
+## 2026-12-14 — Деплой и PR, Финальная проверка
+
+- **Did:** Ветка `functional-components_dromari` запушена, Vercel-деплой собран из коммита `e2513e1` (GitHub status: success), production URL `https://weather-dashboard-dromari.vercel.app/` добавлен в PR #1. Проверено живым запросом: страница 200, CSS и `favicon.ico` (MIME `image/vnd.microsoft.icon`) отдаются, заголовок страницы корректный, хэши ассетов совпадают с локальной сборкой. PR #1 открыт в `functional-components`.
+- **Options considered:** — (следует решению о Vercel от 2026-12-13).
+- **Decision & justification:** — (новых решений нет).
+- **Concepts explained:** — (проверка production-ассетов: HTML → хэшированные CSS/JS, корректный MIME иконки, соответствие задеплоенного коммита PR head).
+- **TODO / Next step:** Закоммитить `CHANGELOG.md` и запушить; после пуша Vercel пересоберёт проект.
