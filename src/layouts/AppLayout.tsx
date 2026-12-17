@@ -5,7 +5,7 @@ export default function AppLayout() {
     <div>
       <header>
         <nav>
-          <NavLink to="/characters?page=1"></NavLink>
+          <NavLink to="/characters?page=1">Characters</NavLink>
           <NavLink to="/about">About</NavLink>
         </nav>
       </header>

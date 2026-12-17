@@ -39,3 +39,19 @@
 - **Decision & justification:** Hybrid structure — small helper functions for navigation/setup plus inline role-based locators in specs; scope covers pagination, search (resetting page to 1), opening/closing the detail view, deep-link/reload, and the 404 page — avoids over-abstraction while keeping role-based tests readable and covering all required journeys against the built app.
 - **Concepts explained:** none yet.
 - **TODO:** Write Playwright specs in `e2e/` once routing and features are in place.
+
+## 2026-12-17 — Routing shell (Step 2)
+
+- **Did:** Installed `react-router`; created `AppLayout` and page stubs (`CharactersPage`, `CharacterDetailPage`, `AboutPage`, `NotFoundPage`); wrapped the app in `<BrowserRouter>` (`src/App.tsx`) and configured the route tree in `src/routing/AppRoutes.tsx` — layout route with `<Outlet />`, index redirect to `/characters?page=1` with `replace`, nested `:id` detail under `/characters`, `/about`, and `*` 404 inside the layout. `pnpm lint`, `pnpm format`, `pnpm build` pass.
+- **Options considered:** Implementation step — follows the logged router, mode, and URL-schema decisions.
+- **Decision & justification:** Detail `:id` route nested under `/characters` — keeps `CharactersPage` (the list) mounted and renders `CharacterDetailPage` inside its `<Outlet />` beside the list, whereas a sibling route would unmount the list and replace the whole page (student's explanation, confirmed correct in review).
+- **Concepts explained:** Nested route mounting/unmounting via `<Outlet />`, `<Navigate replace>` for the index redirect, accessible names on links. Review notes: Characters `NavLink` is missing visible text; detail Close link hardcodes `?page=1` instead of preserving `page`/`search`; `src/App.test.tsx` still targets the old placeholder.
+- **TODO:** Step 3 — URL state with `useSearchParams` (`?page=1` always present, search resets page to 1, preserve query params when opening/closing details); label the Characters nav link; update the stale app test.
+
+## 2026-12-17 — URL state with `useSearchParams` (Step 3)
+
+- **Did:** Fixed the `Characters` nav label; added pure URL helpers in `src/routing/urlState.ts` (`parsePageParam`, `createCharacterSearchParams`, `buildCharactersUrl`, `buildCharacterDetailUrl`); added `src/hooks/useCharacterListParams.ts` (normalizes missing/invalid `page` with `replace: true`, preserves `search` on page change, resets `page` to 1 on search change); wired it into `CharactersPage.tsx` (search input, pagination controls, detail links) and `CharacterDetailPage.tsx` (Close preserves `page` and `search`). Verified in `pnpm dev`; `pnpm lint`, `pnpm format`, `pnpm build` pass.
+- **Options considered:** Implementation step following the logged URL-schema decision; approach chosen was pure helper functions + one shared hook rather than inline `URLSearchParams` logic per component.
+- **Decision & justification:** Close link reads current `searchParams` — closing the detail panel only removes `:id` from the path while keeping the user on the same page number and search query they were browsing, instead of resetting them back to page 1 (student's explanation, confirmed correct in review). Review notes: search updates push a history entry per keystroke; whitespace-only search is dropped from the URL; `Next` is always enabled until real data supplies total pages; placeholder list item still hardcoded.
+- **Concepts explained:** URL as single source of truth, normalizing params with `replace` vs pushing history, shared hook across nested routes, cloning params rather than mutating.
+- **TODO:** Step 4 — typed API client + data-fetching hooks; decide data-fetching approach (plain `fetch` hooks vs TanStack Query) and log it; update stale `src/App.test.tsx`.
