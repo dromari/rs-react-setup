@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react';
 import { Link, Outlet } from 'react-router';
+import type { Character } from '../api/types';
 import { useCharacterListParams } from '../hooks/useCharacterListParams';
 import { useCharacters } from '../hooks/useCharacters';
 import { buildCharacterDetailUrl } from '../routing/urlState';
@@ -12,7 +13,7 @@ interface PaginationProps {
 
 function PaginationControls({ page, totalPages, onPageChange }: PaginationProps) {
   return (
-    <div>
+    <div className="pagination">
       <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
         Prev
       </button>
@@ -26,6 +27,28 @@ function PaginationControls({ page, totalPages, onPageChange }: PaginationProps)
   );
 }
 
+interface CharacterCardProps {
+  character: Character;
+  page: number;
+  search: string;
+}
+
+function CharacterCard({ character, page, search }: CharacterCardProps) {
+  return (
+    <li>
+      <Link className="character-card" to={buildCharacterDetailUrl(character.id, { page, search })}>
+        <img src={character.image} alt={character.name} width={56} height={56} />
+        <div>
+          <strong>{character.name}</strong>
+          <span>
+            {character.status} · {character.species}
+          </span>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
 export default function CharactersPage() {
   const { page, search, setPage, setSearch } = useCharacterListParams();
   const { data, isLoading, isEmpty, error } = useCharacters(page, search);
@@ -35,8 +58,8 @@ export default function CharactersPage() {
   };
 
   return (
-    <div>
-      <section>
+    <div className="master-detail">
+      <section className="list-panel">
         <h1>Characters</h1>
         <input
           type="search"
@@ -47,20 +70,19 @@ export default function CharactersPage() {
         />
 
         {isLoading && <output>Loading characters...</output>}
-
         {error && <p role="alert">{error}</p>}
-
         {isEmpty && <p>No characters found.</p>}
 
         {!isLoading && !error && data && data.results.length > 0 && (
           <>
-            <ul>
+            <ul className="character-list">
               {data.results.map((character) => (
-                <li key={character.id}>
-                  <Link to={buildCharacterDetailUrl(character.id, { page, search })}>
-                    {character.name}
-                  </Link>
-                </li>
+                <CharacterCard
+                  key={character.id}
+                  character={character}
+                  page={page}
+                  search={search}
+                />
               ))}
             </ul>
             <PaginationControls page={page} totalPages={data.info.pages} onPageChange={setPage} />

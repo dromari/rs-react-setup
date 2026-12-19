@@ -72,3 +72,11 @@
 - **Concepts explained:** Why abort belongs in effect cleanup (it runs before the next effect/unmount, when the in-flight request becomes stale; `.then()` is after completion), runtime guards vs type assertions, the API's overloaded 404 (no search matches vs out-of-range page vs unknown id), deriving state instead of storing redundant state.
 - **TODO:** Fix lint/format before calling Step 4 done; debounce search input (currently one request per keystroke); friendlier handling of an out-of-range `page` (raw "Failed to fetch characters: 404" reaches the UI); add MSW handlers + unit tests and update stale `src/App.test.tsx`; then Step 5 UI/CSS and About page.
 - **Review notes:** `pnpm lint` fails on `react(set-state-in-effect)` in both hooks (synchronous `setState` at the top of the effect), `jsx-a11y(prefer-tag-over-role)` for `role="status"` (prefer `<output>`), plus warnings for the regexp `u` flag and `CharactersPage` exceeding 50 lines; `pnpm format --check` reports 4 files. Abort detection matches only `DOMException` — consider also checking `controller.signal.aborted` for robustness.
+
+## 2026-12-19 — Step 4 verification (clean)
+
+- **Did:** Fixed the lint/format issues: both hooks now key state by request (`page:search`, `id`) and derive `isLoading` during render so `setState` only happens in async callbacks; numeric ID validation moved to render with a `u`-flagged regex; `role="status"` replaced with semantic `<output>`; `PaginationControls` extracted from `CharactersPage`. Formatted and committed (`4347d53`). Coach re-checked: `pnpm lint`, `pnpm format --check`, and `tsc --noEmit` all pass; working tree clean.
+- **Options considered:** Implementation fixes following the review notes; no new design decisions.
+- **Decision & justification:** Derived state over stored state — the request key lets `isLoading` be computed during render, so the effect only synchronises with the external system (the API) and never triggers cascading renders.
+- **Concepts explained:** Deriving state from a request key, semantic `<output>` vs `role="status"`, why synchronous `setState` in an effect causes an extra render pass.
+- **TODO:** `pnpm test` still fails on the stale `src/App.test.tsx`; MSW handlers + unit tests; debounce the search input; friendlier out-of-range `page` error; Step 5 UI/CSS and About page.
