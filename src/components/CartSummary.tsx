@@ -6,7 +6,7 @@ export function CartSummary() {
   const totalPrice = useShopStore(selectTotalPrice);
 
   return (
-    <Link to="/cart" className="cart-summary" aria-label="Cart summary">
+    <Link to="/cart" className="cart-summary">
       <span>Cart ({totalCount})</span>
       <span>•</span>
       <span>${totalPrice.toFixed(2)}</span>

@@ -307,6 +307,7 @@ body {
 }
 
 .status-box {
+  display: block;
   padding: 2rem;
   text-align: center;
   background-color: var(--bg-surface);
