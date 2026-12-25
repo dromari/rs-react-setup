@@ -55,3 +55,11 @@
 - **Decision & justification:** `page.route` stubbing — "Intercepting FakeStore API requests (`**/products*`) with `page.route` and returning a static fixture makes tests fast, deterministic, and immune to third-party API downtime or rate limits in CI." Feature-area specs, shared fixtures, flat role-based locators.
 - **Concepts explained:** Fresh-context isolation vs explicit storage reset; `webServer` against the built app; role-based locator strategy.
 - **TODO:** Implementation (student-driven). Build order: install deps → types → store slices + persist → selectors → theme context → API/fetch action → components → routing/layout → unit tests (≥85%) → E2E → quality gates (`lint`, `format`, `test`, `coverage`, `e2e`, `build`) → README + deploy + PR. Open micro-decision: `updateQuantity` behavior at quantity ≤ 0 (clamp vs remove) — to settle when writing the slice.
+
+## 2026-12-25 — Store micro-decision: updateQuantity at quantity ≤ 0
+
+- **Did:** Steps 1–2 complete: installed `zustand` (^5.1.0) and `react-router` (^8.5.5); defined `Product`, `CartItem`, `FetchStatus`, `ProductsSlice`, `CartSlice`, `ShopStore` in `src/types/shop.ts` (reviewed — matches logged design, no `any`/assertions). Settled the open micro-decision from Decision 2: `updateQuantity(productId, quantity)` removes the item when `quantity <= 0`.
+- **Options considered:** clamp quantity at 1 vs remove the item at ≤ 0. Criteria: intuitive UI behavior of the decrement button at quantity 1, consistency with `removeItem`, keeping stored quantities valid without extra guarding.
+- **Decision & justification:** Remove the item — "Decrementing an item with quantity `1` via the `-` button naturally expects the item to be removed from the cart, keeping UI behavior intuitive and consistent with `removeItem`."
+- **Concepts explained:** Type review — `FetchStatus` union with `'success'`; async action typed as `Promise<void>` on the slice.
+- **TODO:** Store slices, `persist`, `fetchProducts`, and selectors implemented and reviewed (`src/store/productsSlice.ts`, `cartSlice.ts`, `useShopStore.ts`) — TypeScript clean (`tsc --noEmit` passes). Open before Checkpoint 1: fix 1 oxlint warning in `productsSlice.ts` (`value.every(isProduct)` → arrow wrapper) and run `pnpm format:fix` on the 3 store files. Next: theme context (Checkpoint 1).
